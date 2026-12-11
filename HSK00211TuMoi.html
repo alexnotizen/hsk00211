@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BÀI 11 – TỪ MỚI</title>
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0; min-height:100vh; font-family:Arial,"Microsoft YaHei",sans-serif;
+  background:linear-gradient(135deg,#eef4ff,#f9fbff);
+  display:flex; justify-content:center; color:#202124;
+}
+.app{width:min(720px,94vw); padding:28px 0 36px}
+h1{text-align:center;margin:0 0 8px;font-size:28px}
+.progress{text-align:center;font-size:15px;color:#666;margin-bottom:14px}
+.card-wrap{perspective:1200px; cursor:pointer}
+.card{
+  width:100%; height:461px; position:relative; transform-style:preserve-3d;
+  transition:transform .55s ease;
+}
+.card.flipped{transform:rotateY(180deg)}
+.face{
+  position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden;
+  border-radius:24px; background:white; box-shadow:0 12px 35px rgba(30,60,100,.15);
+  display:flex; flex-direction:column; justify-content:center; align-items:center;
+  padding:30px; border:1px solid #e6eaf0; text-align:center;
+}
+.zh{
+  color: #e53e3e;
+  font-weight: bold;
+}
+/* Phóng to chữ Hán mặt trước */
+.front .han{font-size:160px; line-height: 1.2;}
+
+.back{transform:rotateY(180deg); justify-content:flex-start; padding-top:24px; overflow-y:auto;}
+/* Phóng to chữ Hán mặt sau */
+.back .han{font-size:90px; margin-bottom:4px; line-height: 1.2;}
+/* Phóng to phiên âm (Pinyin) */
+.pinyin{font-size:60px;font-weight:700;color:#2b6cb0;margin-bottom:4px}
+.pos{font-size:22px;font-style:italic;color:#718096;margin-bottom:8px}
+.meaning{font-size:28px;color:#2d3748;font-weight:500;margin-bottom:10px}
+.note{font-size:18px;color:#4a5568;background:#f7fafc;padding:10px 14px;border-radius:12px;border-left:4px solid #cbd5e0;max-width:90%;margin:0 auto;line-height:1.4;text-align:left;}
+.note i{font-style:italic;}
+.controls{display:flex;gap:12px;justify-content:center;margin-top:22px}
+button{
+  border:0;border-radius:14px;padding:13px 20px;font-size:16px;
+  cursor:pointer;background:#e9eef7;color:#233044;
+}
+button.primary{background:#2563eb;color:white}
+button:hover{filter:brightness(.97)}
+.extra{display:flex;justify-content:center;gap:10px;margin-top:14px}
+.shuffle{background:#e9f8ef}
+@media(max-width:520px){
+ .app{padding-top:20px}.card{height:410px}
+ .front .han{font-size:110px}
+ .back .han{font-size:80px}
+ .pinyin{font-size:45px}
+ .pos{font-size:20px}
+ .meaning{font-size:24px}
+ .note{font-size:16px; padding:10px 12px;}
+ .controls button{padding:12px 14px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>🇨🇳 BÀI 11 – TỪ MỚI</h1>
+
+  <div class="progress" id="progress"></div>
+
+  <div class="card-wrap" id="cardWrap" onclick="flipCard()">
+    <div class="card" id="card">
+      <div class="face front">
+        <div class="han zh" id="frontHan"></div>
+      </div>
+      <div class="face back">
+        <div class="han zh" id="backHan"></div>
+        <div class="pinyin" id="pinyin"></div>
+        <div class="pos" id="pos"></div>
+        <div class="meaning" id="meaning"></div>
+        <div class="note" id="note" style="display:none;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button onclick="event.stopPropagation();prevCard()">← Trước</button>
+    <button class="primary" onclick="event.stopPropagation();flipCard()">Lật thẻ</button>
+    <button onclick="event.stopPropagation();nextCard()">Tiếp →</button>
+  </div>
+  <div class="extra">
+    <button class="shuffle" onclick="event.stopPropagation();shuffleCards()">🔀 Trộn từ</button>
+  </div>
+</div>
+
+<script>
+const originalCards = [
+  {
+    "han": "头",
+    "pinyin": "tóu",
+    "pos": "danh từ",
+    "meaning": "đầu",
+    "note": ""
+  },
+  {
+    "han": "疼",
+    "pinyin": "téng",
+    "pos": "tính từ",
+    "meaning": "đau",
+    "note": ""
+  },
+  {
+    "han": "经常",
+    "pinyin": "jīngcháng",
+    "pos": "phó từ",
+    "meaning": "thường xuyên",
+    "note": ""
+  },
+  {
+    "han": "动",
+    "pinyin": "dòng",
+    "pos": "động từ",
+    "meaning": "động đậy, cử động",
+    "note": ""
+  },
+  {
+    "han": "着",
+    "pinyin": "zhe",
+    "pos": "trợ từ",
+    "meaning": "đang",
+    "note": "diễn tả sự tiếp diễn của hành động hoặc trạng thái"
+  },
+  {
+    "han": "路上",
+    "pinyin": "lùshang",
+    "pos": "danh từ",
+    "meaning": "trên đường",
+    "note": ""
+  },
+  {
+    "han": "慢",
+    "pinyin": "màn",
+    "pos": "tính từ",
+    "meaning": "chậm",
+    "note": ""
+  },
+  {
+    "han": "进",
+    "pinyin": "jìn",
+    "pos": "động từ",
+    "meaning": "đi vào, vào",
+    "note": ""
+  },
+  {
+    "han": "药",
+    "pinyin": "yào",
+    "pos": "danh từ",
+    "meaning": "thuốc",
+    "note": ""
+  },
+  {
+    "han": "身体",
+    "pinyin": "shēntǐ",
+    "pos": "danh từ",
+    "meaning": "cơ thể, sức khỏe",
+    "note": ""
+  },
+  {
+    "han": "时",
+    "pinyin": "shí",
+    "pos": "danh từ",
+    "meaning": "lúc, khi",
+    "note": ""
+  },
+  {
+    "han": "最",
+    "pinyin": "zuì",
+    "pos": "phó từ",
+    "meaning": "nhất",
+    "note": ""
+  },
+  {
+    "han": "药店",
+    "pinyin": "yàodiàn",
+    "pos": "danh từ",
+    "meaning": "hiệu thuốc",
+    "note": ""
+  }
+];
+
+let cards = [...originalCards];
+let index = 0;
+let flipped = false;
+
+function render(){
+  const c = cards[index];
+  document.getElementById('frontHan').textContent = c.han;
+  document.getElementById('backHan').textContent = c.han;
+  document.getElementById('pinyin').textContent = c.pinyin;
+  document.getElementById('pos').textContent = c.pos;
+  document.getElementById('meaning').innerHTML = c.meaning;
+  
+  const noteEl = document.getElementById('note');
+  if(c.note && c.note.trim() !== ""){
+    noteEl.innerHTML = c.note;
+    noteEl.style.display = "block";
+  } else {
+    noteEl.style.display = "none";
+  }
+
+  document.getElementById('progress').textContent = `Từ ${index+1} / ${cards.length}`;
+  document.getElementById('card').classList.toggle('flipped', flipped);
+}
+
+function flipCard(){
+  flipped = !flipped;
+  document.getElementById('card').classList.toggle('flipped', flipped);
+}
+
+function nextCard(){
+  index = (index + 1) % cards.length;
+  flipped = false; render();
+}
+
+function prevCard(){
+  index = (index - 1 + cards.length) % cards.length;
+  flipped = false; render();
+}
+
+function shuffleCards(){
+  for(let i=cards.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [cards[i],cards[j]]=[cards[j],cards[i]];
+  }
+  index=0; flipped=false; render();
+}
+
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight') nextCard();
+  else if(e.key==='ArrowLeft') prevCard();
+  else if(e.key===' ' || e.key==='Enter'){
+    e.preventDefault();
+    flipCard();
+  }
+});
+
+render();
+</script>
+</body>
+</html>
